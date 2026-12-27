@@ -2,7 +2,7 @@ import * as crypto from 'crypto';
 import { execFile } from 'child_process';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { readLfsObject } from './lfs';
+import { isLfsObject, readLfsObject } from './lfs';
 
 export function activate(context: vscode.ExtensionContext): void {
   const compareProvider = new CompareEditorProvider(context.extensionUri);
@@ -59,7 +59,12 @@ async function resolveLfsPointer(uri: vscode.Uri, bytes: Uint8Array): Promise<Ui
     const child = execFile(
       'git',
       ['lfs', 'smudge'],
-      { cwd, encoding: 'buffer', maxBuffer: 1024 * 1024 * 1024 },
+      {
+        cwd,
+        encoding: 'buffer',
+        maxBuffer: 1024 * 1024 * 1024,
+        env: { ...process.env, GIT_LFS_SKIP_SMUDGE: '0' },
+      },
       (err, stdout) =>
         err
           ? reject(
@@ -68,7 +73,14 @@ async function resolveLfsPointer(uri: vscode.Uri, bytes: Uint8Array): Promise<Ui
                   `Is Git LFS installed where VS Code runs its extensions (e.g. in WSL)?`,
               ),
             )
-          : resolve(stdout),
+          : isLfsObject(pointer, stdout)
+            ? resolve(stdout)
+            : reject(
+                new Error(
+                  `The file is stored in Git LFS, but Git LFS did not provide the PDF content. ` +
+                    `Check that the LFS object is available and Git LFS is configured for this repository.`,
+                ),
+              ),
     );
     child.stdin?.end(Buffer.from(bytes));
   });

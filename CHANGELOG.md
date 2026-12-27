@@ -2,6 +2,10 @@
 
 All notable changes to this extension are documented in this file.
 
+## Unreleased
+
+- Fixed: historical PDFs stored in Git LFS could be passed to the viewer as pointer files when LFS smudging was skipped.
+
 ## 0.1.10 – 2026-11-01
 
 - Fixed: side by side with the scroll lock, `Ctrl`+mouse wheel zoomed around the top left corner instead of the mouse pointer.

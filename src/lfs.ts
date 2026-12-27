@@ -3,6 +3,11 @@ import { execFile } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 
+export function isLfsObject(pointer: string, data: Uint8Array): boolean {
+  const oid = /^oid sha256:([0-9a-f]{64})$/m.exec(pointer)?.[1];
+  return !!oid && crypto.createHash('sha256').update(data).digest('hex') === oid;
+}
+
 // The content of an LFS file is usually in the local LFS store of the repository already,
 // e.g. because the file is checked out. Reading it from there does not need Git LFS, which
 // may be missing, e.g. in WSL when the repository was cloned with Git for Windows.
@@ -20,7 +25,7 @@ export async function readLfsObject(cwd: string, pointer: string): Promise<Uint8
     const data = await fs.promises.readFile(
       path.join(gitDir, 'lfs', 'objects', oid.slice(0, 2), oid.slice(2, 4), oid),
     );
-    return crypto.createHash('sha256').update(data).digest('hex') === oid ? data : undefined;
+    return isLfsObject(pointer, data) ? data : undefined;
   } catch {
     return undefined;
   }
