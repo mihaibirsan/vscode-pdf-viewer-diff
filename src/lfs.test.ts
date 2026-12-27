@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { test } from 'node:test';
-import { readLfsObject } from './lfs';
+import { isLfsObject, readLfsObject } from './lfs';
 
 test('reads an LFS object from the local store and checks its hash', async () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'lfs-'));
@@ -18,6 +18,9 @@ test('reads an LFS object from the local store and checks its hash', async () =>
     const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${oid}\nsize ${data.length}\n`;
     const dir = path.join(repo, '.git', 'lfs', 'objects', oid.slice(0, 2), oid.slice(2, 4));
 
+    assert.strictEqual(isLfsObject(pointer, data), true, 'valid object');
+    assert.strictEqual(isLfsObject(pointer, Buffer.from(pointer)), false, 'unresolved pointer');
+    assert.strictEqual(isLfsObject(pointer, Buffer.from('corrupt')), false, 'invalid object');
     assert.strictEqual(await readLfsObject(sub, pointer), undefined, 'missing object');
 
     fs.mkdirSync(dir, { recursive: true });
